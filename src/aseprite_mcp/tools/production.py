@@ -11,15 +11,17 @@ from pathlib import Path
 
 from mcp.server.fastmcp import Image as MCPImage
 from PIL import Image, ImageDraw
-from pydantic import Field
+from pydantic import Field, StrictInt
 
 from ..app import mcp
 from ..core import config
 from ..core.contract import AssetContract, StrictModel, rgba_hash, validate_frames
 from ..core.models import ColorSpec
+from ..core.motion import comparison_png, playback, review
 from ..core.publication import publish_directory
 from ..core.runner import run_lua
 from .batch import OPERATIONS_HELP, apply_operations
+from .generated import load_poses
 from .inspect import render_preview
 
 MAX_SHEET_PIXELS = 16_777_216
@@ -167,6 +169,46 @@ def ase_preview_animation(
     out = io.BytesIO()
     sheet.save(out, format="PNG")
     return [info, MCPImage(data=out.getvalue(), format="png")]
+
+
+@mcp.tool()
+def ase_review_motion(
+    filename: str | None = None,
+    tag: str | None = None,
+    filenames: list[str] | None = None,
+    region: list[StrictInt] | None = None,
+    scale: int = 2,
+    loop: bool = True,
+) -> list:
+    """Compare motion in a native tag or 2..128 ordered equal-size PNGs without writing.
+
+    Supply filename for an editable master (select tag when several exist), OR
+    filenames for PNGs. region=[x,y,width,height] isolates e.g. the feet. Scale
+    is 1..8. Set loop=false for one-shot actions. The lower row compares each
+    silhouette with the previous one (mint added, pink removed, grey unchanged).
+    Reports repeated visible pixels, static silhouettes and unusually large loop
+    steps. These are review hints: check lead changes, timing and holds by eye.
+    """
+    if not 1 <= scale <= 8:
+        raise ValueError("scale must be 1..8")
+    if (filename is None) == (filenames is None):
+        raise ValueError("Supply either filename or filenames")
+    if filenames is not None:
+        if tag is not None or not 2 <= len(filenames) <= 128:
+            raise ValueError("Use 2..128 ordered PNGs without a tag")
+        frames = load_poses(filenames)
+        numbers = list(range(1, len(frames) + 1))
+    else:
+        info, frames = read_master(filename)
+        tags = [t for t in info.get("tags", []) if tag is None or t["name"] == tag]
+        if len(tags) > 1 or (tag is not None and not tags):
+            raise ValueError("Select one uniquely named animation tag")
+        numbers = playback(tags[0]) if tags else list(range(1, len(frames) + 1))
+    report, crops, masks = review(frames, numbers, region, loop)
+    if filename is not None:
+        report["durations_ms"] = [round(info["frames"][n - 1]["duration"] * 1000) for n in numbers]
+    png = comparison_png(crops, masks, numbers, scale, loop)
+    return [report, MCPImage(data=png, format="png")]
 
 
 def _loader(atlas_key: str, prefix_with_key: bool) -> str:

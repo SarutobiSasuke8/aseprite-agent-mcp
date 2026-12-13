@@ -15,6 +15,7 @@ from PIL import Image, ImageFilter
 
 from ..app import mcp
 from ..core import config
+from ..core.motion import review, write_loop
 from ..core.publication import publish_directory
 from ..core.runner import run_lua
 
@@ -96,10 +97,10 @@ def remove_background(image, background, tolerance, alpha_threshold):
 def downsample(image, size, method):
     if method == "nearest":
         return image.resize(size, Image.Resampling.NEAREST)
-    if method != "majority":
-        raise ValueError("method must be nearest or majority")
+    if method not in {"majority", "coverage"}:
+        raise ValueError("method must be nearest, majority or coverage")
     if size[0] > image.width or size[1] > image.height:
-        raise ValueError("majority is a downsample method; use nearest to upscale")
+        raise ValueError(f"{method} is a downsample method; use nearest to upscale")
     result = Image.new("RGBA", size)
     pixels = image.load()
     for y in range(size[1]):
@@ -107,6 +108,11 @@ def downsample(image, size, method):
             x0, x1 = x * image.width // size[0], (x + 1) * image.width // size[0]
             y0, y1 = y * image.height // size[1], (y + 1) * image.height // size[1]
             counts = Counter(pixels[sx, sy] for sy in range(y0, y1) for sx in range(x0, x1))
+            if method == "coverage":
+                # Vote on occupancy independently of shade. Half coverage keeps thin edges.
+                empty = counts.pop((0, 0, 0, 0), 0)
+                if empty > sum(counts.values()):
+                    continue
             # Lexicographic tie-break makes repeated runs byte-stable.
             result.putpixel((x, y), min(counts, key=lambda c: (-counts[c], c)))
     return result
@@ -166,8 +172,8 @@ def clean_frames(images, width, height, method="nearest", colours=16, palette=No
         raise ValueError("Use 1..128 frames and at most one million output pixels")
     if alignment not in {"none", "bounding-box", "anchor"}:
         raise ValueError("alignment must be none, bounding-box or anchor")
-    if method not in {"nearest", "majority"}:
-        raise ValueError("method must be nearest or majority")
+    if method not in {"nearest", "majority", "coverage"}:
+        raise ValueError("method must be nearest, majority or coverage")
     if not isinstance(palette_first, bool):
         raise ValueError("palette_first must be a boolean")
     prepared = [remove_background(im, background, background_tolerance, alpha_threshold) for im in images]
@@ -317,6 +323,10 @@ def _write_bundle(frames, output_directory, tag, durations, palette, transforms)
                   "palette": palette, "sheet_rgba_sha256": hashlib.sha256(sheet.tobytes()).hexdigest(),
                   "files": ["master.aseprite", "sheet.png", "sheet.json", "frames/", "verify/"],
                   "visual_review_required": True}
+        if len(frames) > 1:
+            report["motion"] = review(frames, list(range(1, len(frames) + 1)))[0]
+            write_loop(stage / "loop.png", frames, durations)
+            report["files"].append("loop.png")
         (stage / "qa.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         publish_directory(stage, target)
     preview = sheet.resize((sheet.width * 4, sheet.height * 4), Image.Resampling.NEAREST)
@@ -327,7 +337,7 @@ def _write_bundle(frames, output_directory, tag, durations, palette, transforms)
 
 @mcp.tool()
 def import_generated_image(filename: str, output_directory: str, width: int = 32, height: int = 32,
-                           method: Literal["nearest", "majority"] = "nearest", colours: int = 16,
+                           method: Literal["nearest", "majority", "coverage"] = "nearest", colours: int = 16,
                            palette: list[str] | None = None, background: str | None = None,
                            background_tolerance: int = 0, alpha_threshold: int = 128,
                            outline: str | None = None, palette_first: bool = False) -> list:
@@ -338,7 +348,8 @@ def import_generated_image(filename: str, output_directory: str, width: int = 32
     edge, and may add one palette colour. N colours excludes transparency.
     New output directory only. Returns a nearest-neighbour preview for review.
     width/height support 1..256px grids. palette_first snaps the source to one
-    shared palette before sampling, useful with majority on generated shading.
+    shared palette before sampling. coverage preserves cells at least half
+    opaque even if their visible votes split across multiple shades.
     """
     frames, actual_palette, transforms = clean_frames(
         [load_png(filename)], width, height, method, colours, palette, background,
@@ -351,7 +362,7 @@ def assemble_animation(filenames: list[str], output_directory: str, width: int =
                        tag: str = "idle", duration_ms: int = 100, durations_ms: list[int] | None = None,
                        alignment: Literal["bounding-box", "anchor", "none"] = "bounding-box",
                        anchors: list[list[int]] | None = None,
-                       method: Literal["nearest", "majority"] = "nearest", colours: int = 16,
+                       method: Literal["nearest", "majority", "coverage"] = "nearest", colours: int = 16,
                        palette: list[str] | None = None, background: str | None = None,
                        background_tolerance: int = 0, alpha_threshold: int = 128,
                        outline: str | None = None, palette_first: bool = False) -> list:
@@ -363,7 +374,9 @@ def assemble_animation(filenames: list[str], output_directory: str, width: int =
     implied: inspect the preview for identity, timing and motion coherence.
     Output is atomically published only after master and PNG pixel verification.
     Use height=128 and colours=32..48 for detailed sprites. palette_first snaps
-    one shared source palette before sampling; defaults retain the prior pipeline.
+    one shared source palette before sampling. coverage preserves cells at
+    least half opaque before voting on colour. Multi-frame bundles include
+    verified timed loop.png and motion hints. Use ase_review_motion for crops.
     """
     if not 1 <= len(filenames) <= 128:
         raise ValueError("filenames must contain 1..128 PNGs")

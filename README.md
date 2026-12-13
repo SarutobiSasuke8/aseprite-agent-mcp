@@ -9,7 +9,7 @@
 
 Local-first pixel-art authoring and verified game-asset export over MCP stdio.
 
-**Status: 0.2.0 alpha.** Built on [aseprite-mcp](https://github.com/MalloyTheDev/aseprite-mcp)
+**Status: 0.4.0rc1 (local release candidate).** Built on [aseprite-mcp](https://github.com/MalloyTheDev/aseprite-mcp)
 by Brendan Malloy (MIT), pinned to `8caabf9ce240a040ca2c94d3d7366c9d8dd63653`.
 The added production layer provides atomic edits with previews, strict asset contracts,
 verified Phaser export, tool profiles, cast tools, workspace locking and crash-safe saves.
@@ -17,11 +17,11 @@ See [NOTICE](NOTICE),
 [LICENSE](LICENSE) and [UPSTREAM_INVENTORY.json](UPSTREAM_INVENTORY.json).
 The inherited Python namespace remains `aseprite_mcp`; the package and command are `aseprite-agent-mcp`.
 
-114 tools cover native documents, pixel drawing, layers, cels, frames, palettes,
+115 tools cover native documents, pixel drawing, layers, cels, frames, palettes,
 tags, slices, transforms, tilemaps, inspection and exports. The production path
 adds atomic edits with image feedback, strict typed asset contracts, labelled
 all-frame previews, character-cast tools and Phaser bundles verified against
-reopened native masters. By default the server exposes a 42-tool `core` profile
+reopened native masters. By default the server exposes a 43-tool `core` profile
 (see [Tool profiles](#tool-profiles)). See the generated
 [tool reference](docs/TOOLS.md) for exact schemas.
 
@@ -98,8 +98,8 @@ profile chosen by `ASEPRITE_MCP_TOOLS`, a comma-separated list of names:
 
 | Value | Exposes |
 | --- | --- |
-| `core` (default) | 42 tools: generate/import, create, draw, animate, preview, validate, export and the cast tools |
-| `all` | Every supported tool (114) |
+| `core` (default) | 43 tools: generate/import, create, draw, animate, preview, validate, export and the cast tools |
+| `all` | Every supported tool (115) |
 | a group | One tool module, e.g. `tilemap`, `effects`, `slices`, `palette`, `workflow` |
 | a tool name | One extra tool, e.g. `core,add_outline` |
 
@@ -135,6 +135,11 @@ assemble_animation(filenames=["idle-1.png", "idle-2.png", "idle-3.png", "idle-4.
 
 - `method="nearest"` samples a grid; `"majority"` chooses the most frequent RGBA
   value in each source cell, with deterministic ties. Majority only downsamples.
+- `method="coverage"` also downsamples. A cell stays visible when at least
+  half its source pixels pass the alpha threshold. Only those pixels vote for
+  colour. This can save a shaded edge that loses a majority vote to transparent
+  pixels. Compare at game size, since a half-covered edge can look thicker.
+  Combine with `palette_first=True` to group similar shades.
 - `width` and `height` accept grids up to 256px per edge. For detailed sprites,
   use `height=128`, `colours=32` to `48`, `method="majority"` and
   `palette_first=True`. Palette-first mode snaps one shared source palette before
@@ -158,6 +163,33 @@ Each new output directory contains `master.aseprite`, cleaned frame PNGs,
 the tag range, durations and sheet pixels are checked before an atomic,
 no-overwrite directory publication. Source PNGs are preserved. Inputs are bounded
 to 4 million pixels each, 16 million total, 128 frames and 1 million output pixels.
+
+### Review movement before export
+
+Multi-frame assemblies also include `loop.png`, an animated PNG at the original
+cell size. Each decoded frame and delay is checked before publication. Watch it
+in an APNG viewer or browser. The `motion` field in `qa.json` compares the whole
+cycle, including the last frame back to the first.
+
+Use `ase_review_motion` to isolate a movement before cleanup or after assembly.
+Supply ordered equal-size PNGs or one native master. For a master with multiple
+tags, select one by name. Native playback follows tag direction, including
+ping-pong, and reports the frame delays in milliseconds.
+
+```python
+ase_review_motion(filenames=["step1.png", "step2.png", "step3.png", "step4.png"],
+                  region=[0, 24, 32, 24], scale=4)
+ase_review_motion(filename="idle-clean/master.aseprite", tag="idle")
+```
+
+The optional region is `[x, y, width, height]`. The upper row shows the poses.
+Below each pose, mint marks newly occupied pixels, pink marks vacated pixels
+and grey marks overlap. With `loop=False`, the first pose has no comparison.
+Silhouette change is the fraction of the two silhouettes' union that changed
+(alpha at least 128). A loop step over 25% and over twice the median internal
+step is flagged. Repeated visible RGBA, empty and static silhouettes are also
+reported. A held pose can be intentional. Check contact poses, alternating
+leads and timing in play even if the report has no flags.
 
 The [generated courier demo](examples/generated-demo/README.md) includes the
 original model output, a cleaned base, a 4-frame idle, editable masters and a

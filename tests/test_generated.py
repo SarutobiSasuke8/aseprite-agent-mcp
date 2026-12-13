@@ -24,6 +24,11 @@ def test_generated_real_master_sheet_and_timing(tmp_path, monkeypatch):
     result = assemble_animation(paths, "idle", 16, 16, durations_ms=[90, 110, 130, 150])[0]
     assert result["verified"] and result["frames"] == 4
     assert (tmp_path / "idle/master.aseprite").is_file()
+    assert result["motion"]["identical_frames"] == [[1, 2, 3, 4]]
+    with Image.open(tmp_path / "idle/loop.png") as preview:
+        assert preview.n_frames == 4
+        preview.seek(3)
+        assert preview.info["duration"] == 150
     data = json.loads((tmp_path / "idle/sheet.json").read_text())
     assert [frame["duration"] for frame in data["frames"].values()] == [90, 110, 130, 150]
     assert data["meta"]["frameTags"][0]["to"] == 3
@@ -53,6 +58,12 @@ def test_generated_stdio_content_and_no_clobber(tmp_path):
                     assert not result.isError, result
                     assert any(item.type == "image" for item in result.content)
                     assert any(item.type == "text" and '"verified": true' in item.text for item in result.content)
+                    if name == "assemble_animation":
+                        review = await session.call_tool("ase_review_motion", {
+                            "filename": "idle/master.aseprite", "tag": "idle", "region": [0, 16, 32, 16]})
+                        assert not review.isError, review
+                        assert any(item.type == "image" for item in review.content)
+                        assert any(item.type == "text" and "repeated_pixels" in item.text for item in review.content)
                     again = await session.call_tool(name, inputs)
                     assert again.isError
     asyncio.run(proof())
