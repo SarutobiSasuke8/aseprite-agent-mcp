@@ -72,7 +72,7 @@ def comparison_png(crops, masks, numbers, scale, loop):
     w, h = crops[0].size
     cols = min(8, len(crops))
     cw, ch = max(40, w * scale) + 4, h * scale * 2 + 22
-    width, height = cols * cw, ((len(crops) + cols - 1) // cols) * ch + 22
+    width, height = max(120, cols * cw), ((len(crops) + cols - 1) // cols) * ch + 22
     if width * height > 16_777_216 or max(width, height) > 32768:
         raise ValueError("Review image too large. Reduce scale or select a smaller region")
     sheet = Image.new("RGB", (width, height), "#101522")

@@ -9,7 +9,7 @@
 
 Local-first pixel-art authoring and verified game-asset export over MCP stdio.
 
-**Status: 0.4.0rc1 (local release candidate).** Built on [aseprite-mcp](https://github.com/MalloyTheDev/aseprite-mcp)
+**Status: 0.4.0 alpha.** Built on [aseprite-mcp](https://github.com/MalloyTheDev/aseprite-mcp)
 by Brendan Malloy (MIT), pinned to `8caabf9ce240a040ca2c94d3d7366c9d8dd63653`.
 The added production layer provides atomic edits with previews, strict asset contracts,
 verified Phaser export, tool profiles, cast tools, workspace locking and crash-safe saves.
@@ -312,7 +312,7 @@ then validates and publishes the MCP Registry entry. Configure PyPI's trusted
 publisher for this repository, `release.yml` and the `pypi` environment first.
 The package version comes from `src/aseprite_mcp/__init__.py`.
 
-When GitHub Actions is unavailable, `uv run python scripts/release --tag v0.2.0`
+When GitHub Actions is unavailable, `uv run python scripts/release --tag v0.4.0`
 checks the clean tree, lint, tests and distributions, then prints the publish
 commands without sending anything. `--publish` additionally requires an explicit
 `UV_PUBLISH_TOKEN` in the environment and a local `mcp-publisher` executable.

@@ -39,6 +39,7 @@ def test_review_visible_holds_and_region():
     assert b.getpixel((1, 6)) == (60, 20, 30, 0)
     with Image.open(io.BytesIO(comparison_png(crops, masks, [1, 2], 2, True))) as sheet:
         sheet.load()
+        assert sheet.width >= 120  # The legend fits even with 2 small frames.
     assert "empty_silhouette" in review([a, b], [1, 2], [2, 2, 2, 2])[0]["flags"]
 
 

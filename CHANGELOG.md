@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0rc1 - Unreleased
+## 0.4.0 - 2026-12-13
 
 - Add optional coverage sampling for shaded edges in generated PNGs.
 - Review ordered PNGs or a native tag with `ase_review_motion`, including a
