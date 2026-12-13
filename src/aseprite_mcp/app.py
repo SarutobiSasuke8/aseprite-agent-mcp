@@ -37,7 +37,9 @@ Workflow notes:
   * Recommended first step for a new asset: `create_sprite`, then draw, then preview.
   * For model-generated PNG poses, use `import_generated_image` or
     `assemble_animation`: palette cleanup, binary alpha, alignment and verified
-    native master/sheet bundles. Review the preview for artistic consistency.
+    native master/sheet bundles. Try method="coverage" for broken shaded edges.
+  * Watch loop.png at game size. Use ase_review_motion on ordered PNGs or a master
+    tag to compare poses and the loop seam. Check alternating leads by eye.
 
 Building a cast of characters:
   1. Draw one base character. `draw_pixel_rows` paints a whole frame from text rows.

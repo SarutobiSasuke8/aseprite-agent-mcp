@@ -45,7 +45,7 @@ CORE = frozenset({
     # palette
     "get_palette", "set_palette", "load_palette", "replace_color", "recolor_sprite",
     # review, validation and export
-    "ase_preview_animation", "export_onion_skin", "ase_validate_asset_contract",
+    "ase_preview_animation", "ase_review_motion", "export_onion_skin", "ase_validate_asset_contract",
     "ase_export_phaser", "ase_export_cast_atlas",
 })
 

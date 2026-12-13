@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 - 2026-12-13
+
+- Add optional coverage sampling for shaded edges in generated PNGs.
+- Review ordered PNGs or a native tag with `ase_review_motion`, including a
+  region view, silhouette changes, exact repeats and loop seam checks.
+- Include a verified timed APNG and motion report in multi-frame assemblies.
+  Existing sampling defaults stay unchanged. 43 core tools, 115 total.
+
 ## 0.3.0 - 2026-10-16
 
 - Opt-in `palette_first` on generated-image import and animation assembly:
