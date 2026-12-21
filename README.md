@@ -9,7 +9,7 @@
 
 Local-first pixel-art authoring and verified game-asset export over MCP stdio.
 
-**Status: 0.4.0 alpha.** Built on [aseprite-mcp](https://github.com/MalloyTheDev/aseprite-mcp)
+**Status: 0.5.0 alpha.** Built on [aseprite-mcp](https://github.com/MalloyTheDev/aseprite-mcp)
 by Brendan Malloy (MIT), pinned to `8caabf9ce240a040ca2c94d3d7366c9d8dd63653`.
 The added production layer provides atomic edits with previews, strict asset contracts,
 verified Phaser export, tool profiles, cast tools, workspace locking and crash-safe saves.
@@ -17,11 +17,11 @@ See [NOTICE](NOTICE),
 [LICENSE](LICENSE) and [UPSTREAM_INVENTORY.json](UPSTREAM_INVENTORY.json).
 The inherited Python namespace remains `aseprite_mcp`; the package and command are `aseprite-agent-mcp`.
 
-115 tools cover native documents, pixel drawing, layers, cels, frames, palettes,
+123 tools cover native documents, pixel drawing, layers, cels, frames, palettes,
 tags, slices, transforms, tilemaps, inspection and exports. The production path
 adds atomic edits with image feedback, strict typed asset contracts, labelled
 all-frame previews, character-cast tools and Phaser bundles verified against
-reopened native masters. By default the server exposes a 43-tool `core` profile
+reopened native masters. By default the server exposes a 51-tool `core` profile
 (see [Tool profiles](#tool-profiles)). See the generated
 [tool reference](docs/TOOLS.md) for exact schemas.
 
@@ -98,8 +98,8 @@ profile chosen by `ASEPRITE_MCP_TOOLS`, a comma-separated list of names:
 
 | Value | Exposes |
 | --- | --- |
-| `core` (default) | 43 tools: generate/import, create, draw, animate, preview, validate, export and the cast tools |
-| `all` | Every supported tool (115) |
+| `core` (default) | 51 tools covering import, drawing, rigging, animation, gait review, preview, validation, export and cast work |
+| `all` | Every supported tool (123) |
 | a group | One tool module, e.g. `tilemap`, `effects`, `slices`, `palette`, `workflow` |
 | a tool name | One extra tool, e.g. `core,add_outline` |
 
@@ -172,6 +172,8 @@ in an APNG viewer or browser. The `motion` field in `qa.json` compares the whole
 cycle, including the last frame back to the first.
 
 Use `ase_review_motion` to isolate a movement before cleanup or after assembly.
+For labelled side-view loops, see [stride measurements and gameplay previews](docs/STRIDE.md).
+For rigging, in-betweening and secondary motion, see [skeletal poses and pixel transforms](docs/RIG.md).
 Supply ordered equal-size PNGs or one native master. For a master with multiple
 tags, select one by name. Native playback follows tag direction, including
 ping-pong, and reports the frame delays in milliseconds.
@@ -312,7 +314,7 @@ then validates and publishes the MCP Registry entry. Configure PyPI's trusted
 publisher for this repository, `release.yml` and the `pypi` environment first.
 The package version comes from `src/aseprite_mcp/__init__.py`.
 
-When GitHub Actions is unavailable, `uv run python scripts/release --tag v0.4.0`
+When GitHub Actions is unavailable, `uv run python scripts/release --tag v0.5.0`
 checks the clean tree, lint, tests and distributions, then prints the publish
 commands without sending anything. `--publish` additionally requires an explicit
 `UV_PUBLISH_TOKEN` in the environment and a local `mcp-publisher` executable.

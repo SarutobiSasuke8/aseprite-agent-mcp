@@ -15,7 +15,12 @@ from __future__ import annotations
 import os
 
 from .server import mcp
-from .tools import production  # noqa: F401
+from .tools import (
+    animation,  # noqa: F401
+    production,  # noqa: F401
+    rig,  # noqa: F401
+    stride,  # noqa: F401
+)
 
 # These inherited tools expand user/document names into filesystem paths or start
 # GUI processes. Keep them unavailable until output expansion has its own audit.
@@ -46,6 +51,9 @@ CORE = frozenset({
     "get_palette", "set_palette", "load_palette", "replace_color", "recolor_sprite",
     # review, validation and export
     "ase_preview_animation", "ase_review_motion", "export_onion_skin", "ase_validate_asset_contract",
+    "ase_track_landmarks", "ase_review_gait", "ase_check_foot_sliding", "ase_preview_gameplay",
+    "ase_solve_rig", "ase_transform_pixels",
+    "ase_inbetween_rig", "ase_secondary_motion",
     "ase_export_phaser", "ase_export_cast_atlas",
 })
 

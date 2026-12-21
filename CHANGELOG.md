@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 - 2026-12-21
+
+- Subdivide sparse rig poses, preserve timing and apply bounded spring follow-through.
+
+- Add four core tools for labelled landmark overlays, alternating leads and passing
+  poses, world-space foot drift and verified mirrored APNGs on a supplied stage.
+  See [stride review](docs/STRIDE.md).
+- Add [skeletal poses and pixel transforms](docs/RIG.md) with two-bone targets,
+  local rotations and verified editable layers. 51 core tools, 123 total.
+
 ## 0.4.0 - 2026-12-13
 
 - Add optional coverage sampling for shaded edges in generated PNGs.
