@@ -39,7 +39,10 @@ Workflow notes:
     `assemble_animation`: palette cleanup, binary alpha, alignment and verified
     native master/sheet bundles. Try method="coverage" for broken shaded edges.
   * Watch loop.png at game size. Use ase_review_motion on ordered PNGs or a master
-    tag to compare poses and the loop seam. Check alternating leads by eye.
+    tag to compare poses and the loop seam. With labelled poses, use ase_track_landmarks,
+    ase_review_gait and ase_check_foot_sliding. Inspect ase_preview_gameplay at game size.
+  * For segmented characters, use ase_solve_rig and ase_transform_pixels for layered poses.
+    Subdivide sparse keys with ase_inbetween_rig, then add ase_secondary_motion before baking.
 
 Building a cast of characters:
   1. Draw one base character. `draw_pixel_rows` paints a whole frame from text rows.
